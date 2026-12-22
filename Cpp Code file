@@ -1,0 +1,564 @@
+
+#include <iostream>
+#include <string>
+#include <vector>
+#include <map>
+#include <limits>
+#include <iomanip>
+
+using namespace std;
+
+// Input Helper
+int readInt(string message) {
+    int value;
+    while (true) {
+        cout << message;
+        if (cin >> value) {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+        cout << "Invalid input! Enter a number.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+string readLine(string message) {
+    string value;
+    cout << message;
+    getline(cin, value);
+    return value;
+}
+
+// Blood Group Validation
+bool isValidBloodType(string type) {
+    vector<string> types = {
+        "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"
+    };
+
+    for (string t : types) {
+        if (t == type) return true;
+    }
+    return false;
+}
+
+// User Class
+class User {
+protected:
+    string name, c_info;
+    int age;
+
+public:
+    User(string n, int a, string c)
+        : name(n), age(a), c_info(c) {}
+
+    virtual ~User() {}
+
+    void updateDetails(string n, int a, string c) {
+        if (n.empty() || a <= 0 || a > 120) {
+            cout << "Invalid details!\n";
+            return;
+        }
+
+        name = n;
+        age = a;
+        c_info = c;
+    }
+
+    string getName() const { return name; }
+    int getAge() const { return age; }
+    string getContact() const { return c_info; }
+};
+
+// Donor Class
+class Donor : public User {
+private:
+    string bloodtype, last_don_date, health_status;
+    vector<string> donationHistory;
+
+public:
+    Donor(string n, int a, string c, string bt,
+          string date, string health)
+        : User(n, a, c),
+          bloodtype(bt),
+          last_don_date(date),
+          health_status(health) {}
+
+    void addDonationRecord(string date) {
+        if (date.empty()) {
+            cout << "Invalid donation date!\n";
+            return;
+        }
+
+        donationHistory.push_back(date);
+        last_don_date = date;
+    }
+
+    vector<string> getDonationHistory() const {
+        return donationHistory;
+    }
+
+    string getBloodType() const {
+        return bloodtype;
+    }
+
+    void display() const {
+        cout << "\nName: " << name
+             << "\nAge: " << age
+             << "\nContact: " << c_info
+             << "\nBlood Group: " << bloodtype
+             << "\nLast Donation: " << last_don_date
+             << "\nHealth Status: " << health_status << endl;
+
+        cout << "Donation History:\n";
+        if (donationHistory.empty())
+            cout << "No records available.\n";
+        else
+            for (string date : donationHistory)
+                cout << date << endl;
+    }
+};
+
+// Recipient Class
+class Recipient : public User {
+private:
+    string bloodtype_needed;
+    vector<string> requesthistory;
+
+public:
+    Recipient(string n, int a, string c, string bt)
+        : User(n, a, c), bloodtype_needed(bt) {}
+
+    string getBloodTypeNeeded() const {
+        return bloodtype_needed;
+    }
+
+    void addRequestReport(string date, string bt,
+                          int quantity, string status) {
+        requesthistory.push_back(
+            date + " | " + bt + " | " +
+            to_string(quantity) + " units | " + status
+        );
+    }
+
+    vector<string> getRequestHistory() const {
+        return requesthistory;
+    }
+
+    void display() const {
+        cout << "\nName: " << name
+             << "\nAge: " << age
+             << "\nContact: " << c_info
+             << "\nRequired Blood Group: "
+             << bloodtype_needed << endl;
+
+        cout << "Request History:\n";
+        if (requesthistory.empty())
+            cout << "No requests available.\n";
+        else
+            for (string record : requesthistory)
+                cout << record << endl;
+    }
+};
+
+// Blood Inventory Class
+class Bloodinventory {
+private:
+    map<string, int> bloodstock;
+
+public:
+    Bloodinventory() {
+        vector<string> types = {
+            "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"
+        };
+
+        for (string type : types)
+            bloodstock[type] = 0;
+    }
+
+    bool addBlood(string bt, int quantity) {
+        if (!isValidBloodType(bt) || quantity <= 0) {
+            cout << "Invalid blood group or quantity!\n";
+            return false;
+        }
+
+        bloodstock[bt] += quantity;
+        cout << "Blood added successfully!\n";
+        return true;
+    }
+
+    bool requestBlood(string bt, int quantity) {
+        if (!isValidBloodType(bt) || quantity <= 0) {
+            cout << "Invalid request!\n";
+            return false;
+        }
+
+        if (bloodstock[bt] < quantity) {
+            cout << "Insufficient blood stock!\n";
+            return false;
+        }
+
+        bloodstock[bt] -= quantity;
+        cout << "Blood request approved!\n";
+        return true;
+    }
+
+    int getBloodStock(string bt) const {
+        auto it = bloodstock.find(bt);
+
+        if (it == bloodstock.end())
+            return 0;
+
+        return it->second;
+    }
+
+    map<string, int> getBloodStock() const {
+        return bloodstock;
+    }
+
+    void displayInventory() const {
+        cout << "\n------ BLOOD INVENTORY ------\n";
+
+        for (auto item : bloodstock) {
+            cout << item.first << " : "
+                 << item.second << " units\n";
+        }
+    }
+};
+
+// Report Generator Class
+class Reportgenerator {
+public:
+    void generateDonorReport(const vector<Donor>& donors) {
+        cout << "\n------ DONOR REPORT ------\n";
+
+        if (donors.empty()) {
+            cout << "No donors found.\n";
+            return;
+        }
+
+        for (int i = 0; i < (int)donors.size(); i++) {
+            cout << "\nDonor ID: " << i + 1;
+            donors[i].display();
+        }
+    }
+
+    void generateRecipientReport(
+        const vector<Recipient>& recipients) {
+
+        cout << "\n------ RECIPIENT REPORT ------\n";
+
+        if (recipients.empty()) {
+            cout << "No recipients found.\n";
+            return;
+        }
+
+        for (int i = 0; i < (int)recipients.size(); i++) {
+            cout << "\nRecipient ID: " << i + 1;
+            recipients[i].display();
+        }
+    }
+
+    void generateInventoryReport(
+        const Bloodinventory& inventory) {
+
+        cout << "\n------ INVENTORY REPORT ------\n";
+        inventory.displayInventory();
+    }
+};
+
+// Admin Class
+class Admin {
+private:
+    string user_name, password;
+
+public:
+    Admin(string u, string p)
+        : user_name(u), password(p) {}
+
+    bool login(string u, string p) {
+        return u == user_name && p == password;
+    }
+
+    void add_donor(vector<Donor>& donors, Donor donor) {
+        donors.push_back(donor);
+        cout << "Donor added successfully!\n";
+    }
+
+    void update_donor(vector<Donor>& donors,
+                      int id, Donor updatedDonor) {
+
+        if (id < 1 || id > (int)donors.size()) {
+            cout << "Invalid donor ID!\n";
+            return;
+        }
+
+        donors[id - 1] = updatedDonor;
+        cout << "Donor updated successfully!\n";
+    }
+
+    void delete_donor(vector<Donor>& donors, int id) {
+        if (id < 1 || id > (int)donors.size()) {
+            cout << "Invalid donor ID!\n";
+            return;
+        }
+
+        donors.erase(donors.begin() + id - 1);
+        cout << "Donor deleted successfully!\n";
+    }
+
+    void add_Recipient(vector<Recipient>& recipients,
+                       Recipient recipient) {
+        recipients.push_back(recipient);
+        cout << "Recipient added successfully!\n";
+    }
+
+    void update_Recipient(vector<Recipient>& recipients,
+                          int id, Recipient updatedDetail) {
+
+        if (id < 1 || id > (int)recipients.size()) {
+            cout << "Invalid recipient ID!\n";
+            return;
+        }
+
+        recipients[id - 1] = updatedDetail;
+        cout << "Recipient updated successfully!\n";
+    }
+
+    void delete_Recipient(vector<Recipient>& recipients, int id) {
+        if (id < 1 || id > (int)recipients.size()) {
+            cout << "Invalid recipient ID!\n";
+            return;
+        }
+
+        recipients.erase(recipients.begin() + id - 1);
+        cout << "Recipient deleted successfully!\n";
+    }
+
+    void update_bloodinventry(Bloodinventory& inventory,
+                              string bt, int quantity,
+                              bool isDonation) {
+
+        if (isDonation)
+            inventory.addBlood(bt, quantity);
+        else
+            inventory.requestBlood(bt, quantity);
+    }
+};
+
+// Main Function
+int main() {
+    vector<Donor> donors;
+    vector<Recipient> recipients;
+
+    Bloodinventory inventory;
+    Reportgenerator report;
+
+    Admin admin("admin", "admin123");
+
+    cout << "===== BLOOD MANAGEMENT SYSTEM =====\n";
+
+    string username = readLine("Enter username: ");
+    string password = readLine("Enter password: ");
+
+    if (!admin.login(username, password)) {
+        cout << "Login failed!\n";
+        return 0;
+    }
+
+    cout << "Login successful!\n";
+
+    int choice;
+
+    do {
+        cout << "\n========== MAIN MENU ==========\n";
+        cout << "1. Add Donor\n";
+        cout << "2. View Donors\n";
+        cout << "3. Update Donor\n";
+        cout << "4. Delete Donor\n";
+        cout << "5. Add Recipient\n";
+        cout << "6. View Recipients\n";
+        cout << "7. Update Recipient\n";
+        cout << "8. Delete Recipient\n";
+        cout << "9. Add Blood Stock\n";
+        cout << "10. Request Blood\n";
+        cout << "11. View Inventory\n";
+        cout << "12. Donor Report\n";
+        cout << "13. Recipient Report\n";
+        cout << "14. Inventory Report\n";
+        cout << "0. Exit\n";
+
+        choice = readInt("Enter choice: ");
+
+        switch (choice) {
+
+        case 1: {
+            string n = readLine("Name: ");
+            int a = readInt("Age: ");
+            string c = readLine("Contact: ");
+            string bt = readLine("Blood Group: ");
+            string date = readLine("Last Donation Date: ");
+            string health = readLine("Health Status: ");
+
+            if (n.empty() || a <= 0 || a > 120 ||
+                !isValidBloodType(bt) || health.empty()) {
+                cout << "Invalid donor details!\n";
+                break;
+            }
+
+            Donor d(n, a, c, bt, date, health);
+            admin.add_donor(donors, d);
+            break;
+        }
+
+        case 2:
+            report.generateDonorReport(donors);
+            break;
+
+        case 3: {
+            int id = readInt("Enter donor ID: ");
+
+            if (id < 1 || id > (int)donors.size()) {
+                cout << "Invalid ID!\n";
+                break;
+            }
+
+            string n = readLine("New Name: ");
+            int a = readInt("New Age: ");
+            string c = readLine("New Contact: ");
+            string bt = readLine("New Blood Group: ");
+            string date = readLine("Last Donation Date: ");
+            string health = readLine("Health Status: ");
+
+            if (n.empty() || a <= 0 || a > 120 ||
+                !isValidBloodType(bt) || health.empty()) {
+                cout << "Invalid details!\n";
+                break;
+            }
+
+            Donor d(n, a, c, bt, date, health);
+            admin.update_donor(donors, id, d);
+            break;
+        }
+
+        case 4: {
+            int id = readInt("Enter donor ID: ");
+            admin.delete_donor(donors, id);
+            break;
+        }
+
+        case 5: {
+            string n = readLine("Name: ");
+            int a = readInt("Age: ");
+            string c = readLine("Contact: ");
+            string bt = readLine("Required Blood Group: ");
+
+            if (n.empty() || a <= 0 || a > 120 ||
+                !isValidBloodType(bt)) {
+                cout << "Invalid recipient details!\n";
+                break;
+            }
+
+            Recipient r(n, a, c, bt);
+            admin.add_Recipient(recipients, r);
+            break;
+        }
+
+        case 6:
+            report.generateRecipientReport(recipients);
+            break;
+
+        case 7: {
+            int id = readInt("Enter recipient ID: ");
+
+            if (id < 1 || id > (int)recipients.size()) {
+                cout << "Invalid ID!\n";
+                break;
+            }
+
+            string n = readLine("New Name: ");
+            int a = readInt("New Age: ");
+            string c = readLine("New Contact: ");
+            string bt = readLine("New Blood Group: ");
+
+            if (n.empty() || a <= 0 || a > 120 ||
+                !isValidBloodType(bt)) {
+                cout << "Invalid details!\n";
+                break;
+            }
+
+            Recipient r(n, a, c, bt);
+            admin.update_Recipient(recipients, id, r);
+            break;
+        }
+
+        case 8: {
+            int id = readInt("Enter recipient ID: ");
+            admin.delete_Recipient(recipients, id);
+            break;
+        }
+
+        case 9: {
+            string bt = readLine("Blood Group: ");
+            int quantity = readInt("Quantity to add: ");
+
+            admin.update_bloodinventry(
+                inventory, bt, quantity, true
+            );
+            break;
+        }
+
+        case 10: {
+            int id = readInt("Enter recipient ID: ");
+
+            if (id < 1 || id > (int)recipients.size()) {
+                cout << "Invalid recipient ID!\n";
+                break;
+            }
+
+            string bt = recipients[id - 1].getBloodTypeNeeded();
+            int quantity = readInt("Required quantity: ");
+            string date = readLine("Request Date: ");
+
+            if (quantity <= 0 || date.empty()) {
+                cout << "Invalid request details!\n";
+                break;
+            }
+
+            bool approved = inventory.requestBlood(bt, quantity);
+
+            recipients[id - 1].addRequestReport(
+                date, bt, quantity,
+                approved ? "Approved" : "Rejected"
+            );
+            break;
+        }
+
+        case 11:
+            inventory.displayInventory();
+            break;
+
+        case 12:
+            report.generateDonorReport(donors);
+            break;
+
+        case 13:
+            report.generateRecipientReport(recipients);
+            break;
+
+        case 14:
+            report.generateInventoryReport(inventory);
+            break;
+
+        case 0:
+            cout << "Thank you for using the system!\n";
+            break;
+
+        default:
+            cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
